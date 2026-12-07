@@ -70,7 +70,7 @@ async function renderLiveArtwork(target) {
     <!-- ===== EXISTING ARTWORK CONTROLS ===== -->
     <h3 class="admin-content-subtitle">Gallery artwork (${artworkRows.length})</h3>
     <p class="admin-muted">Unchecking Featured removes artwork from the homepage without deleting it from its gallery. The connected public homepage and galleries reflect visibility and featured changes on refresh.</p>
-    <div class="admin-list" id="live-artwork-list">${artworkRows.map(a=>{const gallery=artworkGalleries.find(g=>g.id===a.gallery_id);const url=artworkClient.storage.from(artworkBucket).getPublicUrl(a.image_path).data.publicUrl;return `<article class="admin-row"><img class="artwork-manager-thumb" src="${artworkEscape(url)}" alt="${artworkEscape(a.alt_text || a.title)}"><div><h3>${artworkEscape(a.title)}</h3><p class="admin-muted">${artworkEscape(gallery?.name || 'Unassigned')} · ${a.is_visible?'Visible':'Hidden'} · ${a.is_featured?'Featured':'Not featured'}</p></div><div class="artwork-manager-actions"><button class="admin-button secondary" type="button" data-feature-art="${a.id}">${a.is_featured?'Remove from homepage':'Feature on homepage'}</button><button class="admin-button secondary" type="button" data-edit-art="${a.id}">Edit</button><button class="admin-button secondary" type="button" data-delete-art="${a.id}">Delete</button></div></article>`}).join('') || '<p class="admin-muted">No artwork uploaded yet.</p>'}</div>
+    <div class="admin-list" id="live-artwork-list">${artworkRows.map(a=>{const gallery=artworkGalleries.find(g=>g.id===a.gallery_id);const url=artworkClient.storage.from(artworkBucket).getPublicUrl(a.image_path).data.publicUrl;return `<article class="admin-row"><img class="artwork-manager-thumb" src="${artworkEscape(url)}" alt="${artworkEscape(a.alt_text || a.title)}"><div><h3>${artworkEscape(a.title)}</h3><p class="admin-muted">${artworkEscape(gallery?.name || 'Unassigned')} · ${a.is_visible?'Visible':'Hidden'} · ${a.is_featured?'Featured':'Not featured'}</p></div><div class="artwork-manager-actions"><button class="admin-button secondary" type="button" data-feature-art="${a.id}">${a.is_featured?'Remove from homepage':'Feature on homepage'}</button><button class="admin-button secondary" type="button" data-edit-art="${a.id}">Edit</button><button class="admin-button secondary" type="button" data-delete-art="${a.id}">Remove from website</button></div></article>`}).join('') || '<p class="admin-muted">No artwork uploaded yet.</p>'}</div>
     `;
   /* ===== FILTER SUPABASE ARTWORK LOCALLY ===== */
   const searchInput=target.querySelector('#live-artwork-search');
@@ -187,12 +187,12 @@ async function toggleLiveFeature(id) {
   artworkStatus('Homepage feature setting saved.');
 }
 
-/* ===== DELETE ARTWORK WITH CONFIRMATION ===== */
+/* ===== REMOVE ARTWORK FROM PUBLIC GALLERIES WITHOUT DESTROYING HISTORY ===== */
 async function deleteLiveArtwork(id) {
-  const a=artworkRows.find(row=>row.id===id);if(!a||!confirm(`Permanently delete "${a.title}" from the artwork database? This cannot be undone.`))return;
-  const deleted=await artworkClient.from('artworks').delete().eq('id',id).select('id');
-  if(deleted.error)return artworkStatus('Delete failed: '+deleted.error.message);
-  const imageRemoved=await artworkClient.storage.from(artworkBucket).remove([a.image_path]);
+  const a=artworkRows.find(row=>row.id===id);if(!a||!confirm(`Remove "${a.title}" from public galleries and the store? Its image and sales history will be preserved. You can restore visibility later.`))return;
+  const result=await artworkClient.from('artworks').update({is_visible:false,is_featured:false,updated_at:new Date().toISOString()}).eq('id',id).select('id,is_visible,is_featured');
+  if(result.error)return artworkStatus('Removal failed: '+result.error.message);
+  if(result.data?.length!==1||result.data[0].is_visible!==false||result.data[0].is_featured!==false)return artworkStatus('Removal was not confirmed. No image was deleted.');
   await renderLiveArtwork(document.getElementById('workspace-content'));
-  artworkStatus(imageRemoved.error?'Artwork record deleted, but its stored image could not be removed: '+imageRemoved.error.message:'Artwork and image deleted.');
+  artworkStatus('Artwork removed from public galleries and store. Its history and image are preserved.');
 }
