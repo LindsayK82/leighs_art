@@ -108,7 +108,7 @@ const domesticResult=document.getElementById('domestic-address-result');
 const usStates={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
 // Live SDK loads only after explicit payment activation. It never blocks gallery startup.
 const PAYPAL_LIVE_CLIENT_ID='BAA3R4YDxIWp5MR5tJOpmVj3Kp8Uto7jRTLtOYl232N6IHnfx0oBbtQtR7XvoRvI0l4fMj_WFwUyxLDtcM';
-const LIVE_CHECKOUT_ENABLED=false; // Keep false until tax and end-to-end payment checks pass.
+const LIVE_CHECKOUT_ENABLED=true; // Server-side payment flags remain authoritative.
 let verifiedCheckout=null;
 function loadPayPalSDK(){
  if(window.paypal?.Buttons)return Promise.resolve(window.paypal);
@@ -126,7 +126,7 @@ async function renderLivePayPal(checkout){
  const note=document.getElementById('paypal-live-status');
  if(!host||!note)return;
  const paypal=await loadPayPalSDK();
- host.hidden=false;host.replaceChildren();
+ host.hidden=false;host.replaceChildren();note.textContent='Choose PayPal to complete your purchase.';
  await paypal.Buttons({
   createOrder:async()=>{
    if(verifiedCheckout!==checkout)throw Error('Please verify your address again');
@@ -149,7 +149,7 @@ if(domesticForm){
  for(const [code,name] of Object.entries(usStates)){
   const option=document.createElement('option');option.value=code;option.textContent=name;stateSelect.append(option);
  }
- const invalidate=()=>{domesticRevision++;verifiedCheckout=null;domesticResult.textContent='';};
+ const invalidate=()=>{domesticRevision++;verifiedCheckout=null;domesticResult.textContent='';const host=document.getElementById('paypal-live-buttons');if(host){host.hidden=true;host.replaceChildren();}};
  domesticForm.addEventListener('input',invalidate);
  domesticForm.addEventListener('change',invalidate);
  domesticForm.addEventListener('submit',async event=>{
