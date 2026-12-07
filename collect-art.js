@@ -7,7 +7,7 @@ const search = document.getElementById('art-search');
 const money = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
 const sizes = ['10 × 10','12 × 12','14 × 14','16 × 16','18 × 18','20 × 20'];
 const CART_KEY='leigh-collect-cart-v2';
-const MAX_PREVIEW_PER_SIZE=10;
+const remaining=p=>Math.max(0,Number(p.edition_limit)-Number(p.sold_quantity));
 let products=[], category='prints', cart=[], previousFocus=null,toastTimer;
 const client=window.supabase?.createClient('https://hqkcqvxppoboryqcwksi.supabase.co','sb_publishable_ePeAQ5b-9vFZkOVmOMHLzA_zhLGbaOB',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 
@@ -24,7 +24,7 @@ function listedOriginal(a){return availableOriginal(a)||isExhibited(a);}
 function safeGalleryUrl(value){
   try{const url=new URL(String(value||'').trim());return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}
 }
-function printOptions(a){return (a.printOptions||[]).filter(p=>sizes.includes(p.size_inches)&&Number.isFinite(Number(p.price_usd))&&Number(p.price_usd)>0).sort((x,y)=>sizes.indexOf(x.size_inches)-sizes.indexOf(y.size_inches));}
+function printOptions(a){return (a.printOptions||[]).filter(p=>p.is_active===true&&sizes.includes(p.size_inches)&&Number.isFinite(Number(p.price_usd))&&Number(p.price_usd)>0).sort((x,y)=>sizes.indexOf(x.size_inches)-sizes.indexOf(y.size_inches));}
 function eligible(a,kind){return kind==='print' ? a.is_visible===true && printOptions(a).length>0 : listedOriginal(a);}
 function productImage(a){return client.storage.from('artwork-images').getPublicUrl(a.image_path).data.publicUrl;}
 function getOffer(item){
@@ -32,7 +32,7 @@ function getOffer(item){
  if(!a || (item.kind==='original' ? !availableOriginal(a) : !eligible(a,item.kind)))return null;
  if(item.kind==='original')return {...item,title:a.title,price:Number(a.price),size:'Original canvas'};
  const option=printOptions(a).find(o=>o.size_inches===item.size);
- return option?{...item,title:a.title,price:Number(option.price_usd)}:null;
+ return option&&remaining(option)>0?{...item,title:a.title,price:Number(option.price_usd),remaining:remaining(option)}:null;
 }
 /* ===== CART VALIDATION AGAINST CURRENT CATALOG ===== */
 function restoreCart(){
@@ -44,7 +44,7 @@ function restoreCart(){
    const item=getOffer({id:entry.id,kind:entry.kind,size:entry.size});if(!item)continue;
    const count=result.filter(x=>x.id===item.id&&x.kind===item.kind&&x.size===item.size).length;
    if(item.kind==='original' && result.some(x=>x.id===item.id&&x.kind==='original'))continue;
-   if(item.kind==='print' && count>=MAX_PREVIEW_PER_SIZE)continue;
+   if(item.kind==='print' && count>=item.remaining)continue;
    result.push(item);
  }
  cart=result;renderCart();
@@ -54,7 +54,7 @@ function addCart(a,kind,size){
  const item=getOffer({id:a.id,kind,size});if(!item)return notify('This option is not available.');
  const count=cart.filter(x=>x.id===item.id&&x.kind===kind&&x.size===item.size).length;
  if(kind==='original'&&count)return notify('This original is already in your cart.');
- if(kind==='print'&&count>=MAX_PREVIEW_PER_SIZE)return notify('Preview limit reached for this print size.');
+ if(kind==='print'&&count>=item.remaining)return notify('Available edition quantity reached for this print size.');
  cart.push(item);renderCart();notify(a.title+' added to cart');
 }
 /* ===== PRINTS AND ORIGINALS TABS ===== */
@@ -66,13 +66,13 @@ function renderProducts(){
   const card=document.createElement('article');card.className='collect-product';
   const img=document.createElement('img');img.src=productImage(a);img.alt=a.alt_text||a.title+' by Leigh Witherell';img.loading='lazy';
   const title=document.createElement('h3');title.textContent=a.title;
-  const desc=document.createElement('p');desc.textContent=category==='prints'?'Giclée print · edition availability to be confirmed':'Original canvas · '+(a.dimensions||'One-of-a-kind artwork');
+  const desc=document.createElement('p');desc.textContent=category==='prints'?'Giclée print · limited edition':'Original canvas · '+(a.dimensions||'One-of-a-kind artwork');
   card.append(img,title,desc);
   if(category==='prints'){
    const label=document.createElement('label');label.textContent='Choose print size';
    const select=document.createElement('select');select.className='print-size';select.id='size-'+a.id;label.htmlFor=select.id;
-   for(const option of printOptions(a)){const opt=document.createElement('option');opt.value=option.size_inches;opt.textContent=option.size_inches+' in — '+money(Number(option.price_usd));select.append(opt);}
-   const button=document.createElement('button');button.type='button';button.className='collect-button';button.textContent='Add print to cart';button.addEventListener('click',()=>addCart(a,'print',select.value));
+   for(const option of printOptions(a)){const opt=document.createElement('option');opt.value=option.size_inches;opt.disabled=remaining(option)===0;opt.textContent=option.size_inches+' in — '+money(Number(option.price_usd))+' — '+(remaining(option)>0?remaining(option)+' remaining':'Sold out');select.append(opt);}
+   const button=document.createElement('button');button.type='button';button.className='collect-button';button.textContent='Add print to cart';const first=printOptions(a).find(p=>remaining(p)>0);if(first)select.value=first.size_inches;else{button.disabled=true;button.textContent='Sold out';}button.addEventListener('click',()=>addCart(a,'print',select.value));
    card.append(label,select,button);
   }else if(isExhibited(a)){
    const exhibition=document.createElement('p');exhibition.className='exhibition-status';exhibition.textContent='On Exhibition';
@@ -91,7 +91,7 @@ function renderProducts(){
   grid.append(card);
  }
 }
-function switchCategory(next){category=next;for(const kind of ['prints','originals']){const btn=document.getElementById('tab-'+kind);btn.classList.toggle('active',kind===next);btn.setAttribute('aria-pressed',String(kind===next));}document.getElementById('store-title').textContent=next==='prints'?'Fine Art Prints':'Original Canvases';document.getElementById('store-subtitle').textContent=next==='prints'?'Only sizes priced by the artist are available. Edition availability will be verified before checkout launches.':'Browse original canvases available for purchase or currently on exhibition.';renderProducts();}
+function switchCategory(next){category=next;for(const kind of ['prints','originals']){const btn=document.getElementById('tab-'+kind);btn.classList.toggle('active',kind===next);btn.setAttribute('aria-pressed',String(kind===next));}document.getElementById('store-title').textContent=next==='prints'?'Fine Art Prints':'Original Canvases';document.getElementById('store-subtitle').textContent=next==='prints'?'Limited editions of ten per print size. Availability is confirmed at checkout.':'Browse original canvases available for purchase or currently on exhibition.';renderProducts();}
 /* ===== CART DISPLAY — PREVIEW ONLY, NO CHECKOUT ===== */
 function renderCart(){
  verifiedCheckout=null;
@@ -267,7 +267,7 @@ search.addEventListener('input',renderProducts);
 async function init(){
  if(!client){status.textContent='Store could not initialize. Please try again later.';return;}
  try{
-  const [art,prices]=await Promise.all([client.from('artworks').select('id,title,image_path,alt_text,dimensions,price,is_sold,is_visible,availability_label,exhibition_gallery_name,exhibition_gallery_url').eq('is_visible',true),client.from('artwork_print_prices').select('artwork_id,size_inches,price_usd')]);
+  const [art,prices]=await Promise.all([client.from('artworks').select('id,title,image_path,alt_text,dimensions,price,is_sold,is_visible,availability_label,exhibition_gallery_name,exhibition_gallery_url').eq('is_visible',true),client.from('artwork_print_prices').select('artwork_id,size_inches,price_usd,edition_limit,sold_quantity,is_active').eq('is_active',true)]);
   if(art.error)throw art.error;if(prices.error)throw prices.error;
   const byArtwork=new Map();for(const row of prices.data||[]){if(!byArtwork.has(row.artwork_id))byArtwork.set(row.artwork_id,[]);byArtwork.get(row.artwork_id).push(row);}
   products=(art.data||[]).filter(a=>a.image_path).map(a=>({...a,printOptions:byArtwork.get(a.id)||[]}));
