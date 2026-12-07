@@ -10,7 +10,7 @@ async function renderPrintArtwork(target) {
   const [arts, galleries, prices] = await Promise.all([
     printClient.from('artworks').select('id,title,image_path,gallery_id,description').order('title'),
     printClient.from('galleries').select('id,name'),
-    printClient.from('artwork_print_prices').select('artwork_id,size_inches,price_usd')
+    printClient.from('artwork_print_prices').select('artwork_id,size_inches,price_usd,is_active,edition_limit,sold_quantity')
   ]);
   if (arts.error || galleries.error || prices.error) {
     target.innerHTML = '<p class="admin-muted">Could not load print pricing. Please run the included print-pricing SQL in Supabase first, then refresh.</p>';
@@ -28,7 +28,7 @@ async function renderPrintArtwork(target) {
     target.querySelector('#print-count').textContent=`Showing ${matches.length} of ${printArtworks.length} paintings`;
     list.innerHTML=matches.map(a=>{
       const image=a.image_path?printClient.storage.from('artwork-images').getPublicUrl(a.image_path).data.publicUrl:'';
-      const count=printRows.filter(p=>p.artwork_id===a.id).length;
+      const count=printRows.filter(p=>p.artwork_id===a.id&&p.is_active).length;
       return `<article class="admin-row">${image?`<img class="artwork-manager-thumb" src="${printEscape(image)}" alt="">`:''}<div><h3>${printEscape(a.title)}</h3><p class="admin-muted">${count} print sizes configured</p></div><button class="admin-button secondary" type="button" data-print-id="${printEscape(a.id)}">Edit print prices</button></article>`;
     }).join('')||'<p class="admin-muted">No matching paintings.</p>';
     list.querySelectorAll('[data-print-id]').forEach(button=>button.addEventListener('click',()=>openPrintEditor(button.dataset.printId,target)));
@@ -40,9 +40,9 @@ async function renderPrintArtwork(target) {
 function openPrintEditor(id,target) {
   const artwork=printArtworks.find(a=>a.id===id);if(!artwork)return;
   const editor=target.querySelector('#print-editor');
-  const existing=new Map(printRows.filter(p=>p.artwork_id===id).map(p=>[p.size_inches,p.price_usd]));
-  editor.innerHTML=`<div class="admin-panel"><h3>Print prices: ${printEscape(artwork.title)}</h3><p class="admin-muted">Check a size to offer it for sale. Unchecked sizes will not be offered. Prices are in US dollars.</p>
-  <form id="print-price-form" class="admin-form-grid">${printSizes.map((size,i)=>`<div class="admin-inline"><label class="admin-field"><input type="checkbox" name="enabled${i}" ${existing.has(size)?'checked':''}> ${size} inches</label><label class="admin-field">Price ($)<input class="admin-control" type="number" name="price${i}" min="0.01" max="100000" step="0.01" placeholder="Enter price" value="${existing.has(size)?printEscape(existing.get(size)):''}"></label></div>`).join('')}
+  const existing=new Map(printRows.filter(p=>p.artwork_id===id).map(p=>[p.size_inches,p]));
+  editor.innerHTML=`<div class="admin-panel"><h3>Print prices: ${printEscape(artwork.title)}</h3><p class="admin-muted">Check a size to offer it for sale. Unchecked sizes will not be offered. Prices are in US dollars. Unchecking a size archives it without losing sales history.</p>
+  <form id="print-price-form" class="admin-form-grid">${printSizes.map((size,i)=>`<div class="admin-inline"><label class="admin-field"><input type="checkbox" name="enabled${i}" ${existing.get(size)?.is_active?'checked':''}> ${size} inches</label><label class="admin-field">Price ($)<input class="admin-control" type="number" name="price${i}" min="0.01" max="100000" step="0.01" placeholder="Enter price" value="${existing.has(size)?printEscape(existing.get(size).price_usd):''}"></label><span class="admin-muted">${existing.has(size)?`${existing.get(size).sold_quantity} sold · ${existing.get(size).edition_limit-existing.get(size).sold_quantity} remaining${existing.get(size).is_active?'':' · Archived'}`:'New edition · 10 available'}</span></div>`).join('')}
   <div class="admin-inline"><button class="admin-button" type="submit">Save print prices</button><button class="admin-button secondary" id="print-cancel" type="button">Cancel</button></div><p id="print-status" class="admin-notice" role="status"></p></form></div>`;
   editor.querySelector('#print-cancel').addEventListener('click',()=>editor.replaceChildren());
   editor.querySelector('form').addEventListener('submit',async event=>{
@@ -59,7 +59,6 @@ function openPrintEditor(id,target) {
     const {error}=await printClient.rpc('replace_artwork_print_prices',{p_artwork_id:id,p_prices:rows.map(({size_inches,price_usd})=>({size_inches,price_usd}))});
     button.disabled=false;
     if(error){status.textContent='Could not save: '+error.message;return;}
-    printRows=printRows.filter(p=>p.artwork_id!==id).concat(rows);
     status.textContent='Print prices saved successfully.';
     const query=target.querySelector('#print-search').value,selectedGallery=target.querySelector('#print-gallery').value;
     await renderPrintArtwork(target);
