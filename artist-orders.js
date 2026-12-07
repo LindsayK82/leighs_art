@@ -409,7 +409,7 @@
         ['Placed',date(order.created_at)],['Customer',order.customer_name || 'Not provided'],
         ['Email',order.customer_email || 'Not provided'],['Payment',label(order.payment_status)],
         ['Fulfillment',label(order.fulfillment_status)],['Artwork subtotal',money(order.artwork_price,order.currency)],
-        ['Shipping',money(order.shipping_cost,order.currency)],['Order total',money(order.total_amount,order.currency)],
+        ['Shipping',money(order.shipping_cost,order.currency)],['Sales tax',order.tax_amount==null?'Not recorded':money(order.tax_amount,order.currency)],['Order total',money(order.total_amount,order.currency)],
         ['PayPal order ID',order.paypal_order_id || '—'],['PayPal capture ID',order.paypal_capture_id || '—'],
         ['Shippo rate ID',order.shippo_rate_id || '—'],['Tracking number',order.tracking_number || '—'],
         ['Shipped',date(order.shipped_at)],['Ship to',addressText(order.shipping_address)]
@@ -480,7 +480,7 @@
         const purchased=items.filter(item=>item.order_id===order.id);
         const address=order.shipping_address||{};
         const base=[order.id,order.created_at,order.is_sandbox?'YES':'NO',order.payment_status,order.fulfillment_status,order.customer_name,order.customer_email,address.state||address.admin_area_1||'',address.country||address.country_code||''];
-        const end=[order.artwork_price??'',order.shipping_cost??'', 'NOT RECORDED',order.total_amount??'',order.paypal_order_id,order.paypal_capture_id];
+        const end=[order.artwork_price??'',order.shipping_cost??'', order.tax_amount??'NOT RECORDED',order.total_amount??'',order.paypal_order_id,order.paypal_capture_id];
         for(const item of (purchased.length?purchased:[null])){
           const line=item||{};
           rows.push([...base,line.artwork_title||order.artwork_title||'',line.product_type||'',line.print_size||'',line.quantity??'',line.unit_price??'',line.line_total??'',...end]);
