@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151515"><title>Collect Art | Leigh Witherell</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="collect-art.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="collect-art.js?v=20261207-test1" defer></script></head><body><a class="skip-link" href="#main-content">Skip to artwork</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151515"><title>Collect Art | Leigh Witherell</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="collect-art.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="collect-art.js?v=20261207-launchprep" defer></script></head><body><a class="skip-link" href="#main-content">Skip to artwork</a>
 <!-- ===== NAVIGATION ===== -->
 <!-- ===== NAVIGATION ===== -->
 <!-- Shared navigation for all public website pages -->
@@ -58,10 +58,10 @@
   </nav>
 </header>
 
-<main id="main-content" class="collect-shell"><header class="collect-intro"><p class="collect-eyebrow">LEIGH WITHERELL · FINE ART</p><h1>Collect Art</h1><p>Find a work that speaks to you. Explore available original canvases and signed, limited-edition giclée prints.</p><p class="collect-notice">Store preview · Checkout is not yet connected. Prices shown exclude shipping and applicable taxes.</p></header>
+<main id="main-content" class="collect-shell"><header class="collect-intro"><p class="collect-eyebrow">LEIGH WITHERELL · FINE ART</p><h1>Collect Art</h1><p>Find a work that speaks to you. Explore available original canvases and signed, limited-edition giclée prints.</p><p class="collect-notice">Free shipping within the United States. Applicable sales tax is calculated at checkout.</p></header>
 <!-- ===== FILTERS AND CART ===== --><div class="collect-toolbar"><label for="art-search">Find artwork <input id="art-search" type="search" placeholder="Search by title…"></label><button id="cart-toggle" class="collect-button" type="button" aria-controls="cart-panel" aria-expanded="false">Cart (<span id="cart-count">0</span>)</button></div>
-<!-- ===== STORE TABS ===== --><div class="collect-tabs" role="group" aria-label="Artwork type"><button type="button" class="collect-button active" id="tab-prints" aria-pressed="true">Fine Art Prints</button><button type="button" class="collect-button" id="tab-originals" aria-pressed="false">Original Canvases</button></div><!-- ===== LIVE SUPABASE PRODUCTS ===== --><section aria-labelledby="store-title"><h2 id="store-title">Fine Art Prints</h2><p id="store-subtitle" class="collect-subtitle">Only sizes priced by the artist are available. Edition availability will be verified before checkout launches.</p><p id="store-status" role="status" aria-live="polite">Loading artwork…</p><div id="collect-grid" class="collect-grid"></div></section>
-<!-- ===== CART PANEL ===== --><section id="cart-panel" class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden><div class="cart-top"><h2 id="cart-title">Your selections</h2><button id="cart-close" type="button" class="collect-button">Close</button></div><div id="cart-items"></div><p class="cart-total">Subtotal <strong id="cart-total">$0</strong></p><p class="collect-subtitle">Shipping, taxes, duties and inventory will be verified at checkout when the store launches.</p><style>
+<!-- ===== STORE TABS ===== --><div class="collect-tabs" role="group" aria-label="Artwork type"><button type="button" class="collect-button active" id="tab-prints" aria-pressed="true">Fine Art Prints</button><button type="button" class="collect-button" id="tab-originals" aria-pressed="false">Original Canvases</button></div><!-- ===== LIVE SUPABASE PRODUCTS ===== --><section aria-labelledby="store-title"><h2 id="store-title">Fine Art Prints</h2><p id="store-subtitle" class="collect-subtitle">Explore available limited-edition print sizes.</p><p id="store-status" role="status" aria-live="polite">Loading artwork…</p><div id="collect-grid" class="collect-grid"></div></section>
+<!-- ===== CART PANEL ===== --><section id="cart-panel" class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden><div class="cart-top"><h2 id="cart-title">Your selections</h2><button id="cart-close" type="button" class="collect-button">Close</button></div><div id="cart-items"></div><p class="cart-total">Subtotal <strong id="cart-total">$0</strong></p><p class="collect-subtitle">Free U.S. shipping. Sales tax and inventory are verified at checkout.</p><style>
 /* Scoped styling: does not change other forms or checkout logic. */
 .domestic-address-preview{margin:1.25rem 0;padding:clamp(1rem,3vw,1.75rem);border:1px solid #777;border-radius:12px;min-width:0}
 .domestic-address-preview h3{margin:0 0 .8rem;line-height:1.25}
@@ -78,7 +78,7 @@
 </style>
 <section class="domestic-address-preview" aria-labelledby="domestic-address-title">
 <h3 id="domestic-address-title">U.S. delivery address — verification</h3>
-<p class="domestic-intro">Domestic shipping is free. Check your address with the shipping carrier. Your address will be saved to a temporary checkout session; sales tax and payment are not yet enabled.</p>
+<p class="domestic-intro">Domestic shipping is free. Verify your delivery address to calculate applicable sales tax and your order total.</p>
 <form id="domestic-address-form" autocomplete="on">
 <label class="domestic-field">Full name <input name="full_name" autocomplete="name" required maxlength="120"></label>
 <label class="domestic-field">Email <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
@@ -92,18 +92,7 @@
 </form>
 <div class="domestic-address-result" id="domestic-address-result" role="status" aria-live="polite"></div>
 </section>
-<div class="shipping-preview" id="shipping-preview" style="margin:1rem 0;padding:1rem;border:1px solid #888;border-radius:8px">
-<h3>International shipping preview (testing only)</h3>
-<p>Preview shipping rates to a UK address. No orders, payments or shipping labels will be created.</p>
-<form id="shipping-preview-form">
-<label>Street address <input name="street1" required maxlength="120" autocomplete="off" placeholder="5 Palmerston Way"></label>
-<label>City <input name="city" required maxlength="80" autocomplete="off" placeholder="London"></label>
-<label>UK postcode <input name="zip" required maxlength="12" autocomplete="off" placeholder="SW8 4AQ"></label>
-<button class="collect-button" type="submit">Preview UK shipping rates</button>
-</form>
-<div id="shipping-preview-result" role="status" aria-live="polite"></div>
-<p><small>Preview supports one print only. Domestic shipping remains free; checkout is not enabled.</small></p>
-</div><div id="paypal-live-checkout" aria-live="polite"><p id="paypal-live-status">PayPal live checkout is being finalized. No payment can be submitted yet.</p><div id="paypal-live-buttons" hidden></div></div><button type="button" class="collect-button checkout" disabled>PayPal checkout — coming soon</button></section></main>
+<div id="paypal-live-checkout" aria-live="polite"><p id="paypal-live-status">Online payments are temporarily unavailable.</p><div id="paypal-live-buttons" hidden></div></div></section></main>
 
 <!-- ===== PUBLIC SITE FOOTER ===== -->
 <footer class="site-footer collect-site-footer"><a class="newsletter-footer-link" href="index.html#newsletter-signup">Join the Newsletter</a> <span>© 2026 Leigh Witherell. All rights reserved.</span><span>ART • CURIOSITY • CONNECTION</span><!-- ===== ARTIST LOGIN FOOTER LINK ===== --><a class="artist-footer-login" href="artist-login.html" aria-label="Artist login to dashboard">Artist Login</a></footer>
