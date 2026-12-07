@@ -109,6 +109,7 @@ const usStates={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'Californ
 // Live SDK loads only after explicit payment activation. It never blocks gallery startup.
 const PAYPAL_LIVE_CLIENT_ID='BAA3R4YDxIWp5MR5tJOpmVj3Kp8Uto7jRTLtOYl232N6IHnfx0oBbtQtR7XvoRvI0l4fMj_WFwUyxLDtcM';
 const LIVE_CHECKOUT_ENABLED=false; // Keep false until tax and end-to-end payment checks pass.
+const PRIVATE_PAYMENT_TEST=new URLSearchParams(location.search).get('payment-test')==='1';
 let verifiedCheckout=null;
 function loadPayPalSDK(){
  if(window.paypal?.Buttons)return Promise.resolve(window.paypal);
@@ -121,7 +122,7 @@ function loadPayPalSDK(){
  });
 }
 async function renderLivePayPal(checkout){
- if(!LIVE_CHECKOUT_ENABLED)return;
+ if(!LIVE_CHECKOUT_ENABLED&&!PRIVATE_PAYMENT_TEST)return;
  const host=document.getElementById('paypal-live-buttons');
  const note=document.getElementById('paypal-live-status');
  if(!host||!note)return;
@@ -183,6 +184,14 @@ if(domesticForm){
    const p=preview.data;
    domesticResult.textContent='Address verified. Checkout preview: artwork $'+p.subtotal+', shipping $'+p.shipping+', provisional tax $'+p.tax+', total $'+p.total+'. Preview only — payment disabled; tax review pending.';
    if(LIVE_CHECKOUT_ENABLED)await renderLivePayPal(verifiedCheckout);
+   else if(PRIVATE_PAYMENT_TEST&&cart.length===1&&cart[0].id==='21b1ad67-b1ae-484b-8d24-fa32231a7232'&&cart[0].kind==='print'&&cart[0].size==='10 × 10'){
+    const testCheckout=verifiedCheckout;
+    const details=document.createElement('p');
+    details.textContent='Private test checkout ID: '+testCheckout.checkout_id;
+    const button=document.createElement('button');button.type='button';button.textContent='Load authorized PayPal test';
+    button.addEventListener('click',async()=>{if(verifiedCheckout!==testCheckout||revision!==domesticRevision)return;button.disabled=true;try{await renderLivePayPal(testCheckout);}catch{details.textContent='Unable to load PayPal test. No payment attempted.';}finally{button.disabled=false;}});
+    domesticResult.append(details,button);
+   }
   }catch(error){if(revision===domesticRevision)domesticResult.textContent=error?.message||'Address verification is temporarily unavailable.';}
   finally{btn.disabled=false;}
  });
