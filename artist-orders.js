@@ -47,7 +47,7 @@
       section.append(node('p','Shipping preparation is available after payment is confirmed.','admin-muted'));
       return section;
     }
-    if (['shipped','delivered'].includes(String(order.fulfillment_status).toLowerCase())) {
+    if (['shipped','delivered','not_required'].includes(String(order.fulfillment_status).toLowerCase())) {
       section.append(node('p','This order has already been marked shipped or delivered.','admin-muted'));
       return section;
     }
@@ -386,7 +386,7 @@
     search.setAttribute('aria-label','Search orders');
     const status = document.createElement('select');
     status.className='admin-control'; status.setAttribute('aria-label','Filter fulfillment status');
-    for (const [value,title] of [['','All fulfillment statuses'],['unfulfilled','Unfulfilled'],['processing','Processing'],['shipped','Shipped'],['delivered','Delivered']]) {
+    for (const [value,title] of [['','All fulfillment statuses'],['unfulfilled','Unfulfilled'],['processing','Processing'],['shipped','Shipped'],['delivered','Delivered'],['not_required','No shipment required']]) {
       const option=document.createElement('option'); option.value=value; option.textContent=title; status.append(option);
     }
     const refresh=node('button','Refresh orders','admin-button secondary'); refresh.type='button';
